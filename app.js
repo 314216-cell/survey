@@ -180,16 +180,56 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    function renderResult() {
+    async function renderResult() {
         console.log("Survey completed with answers:", answers);
+
+        // TODO: 請將這裡替換成你的 Google Apps Script 網頁應用程式部屬網址
+        const scriptUrl = "https://script.google.com/macros/s/AKfycbyJqkax8vKLKeOyIcmMb-P9SS8MxC1bpX6hcSU8ivMcdW23A4qSz0XkkryDIRQYbMXeEQ/exec"; 
 
         app.innerHTML = `
             <div class="glass-card fade-in" style="text-align: center;">
                 <div class="progress-container">
                     <div class="progress-bar" style="width: 100%"></div>
                 </div>
-                <h1 class="title">${surveyConfig.successMessage}</h1>
-                <p class="description">感謝您的填寫！您的回饋已記錄下來。<br><small style="opacity: 0.6; display: block; margin-top: 10px;">(開發人員可於瀏覽器 Console 查看記錄的資料)</small></p>
+                <h1 class="title">資料傳送中...</h1>
+                <p class="description">請稍候，正在將您的問卷資料儲存至 Google 試算表。</p>
+            </div>
+        `;
+
+        try {
+            if (scriptUrl !== "YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL") {
+                const formBody = new URLSearchParams();
+                formBody.append("data", JSON.stringify(answers));
+
+                await fetch(scriptUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    },
+                    body: formBody.toString()
+                });
+            } else {
+                console.warn("未設定 Google Apps Script Web App URL，僅在本地顯示結果。");
+            }
+            showSuccessMessage();
+        } catch (error) {
+            console.error("Error submitting survey:", error);
+            showSuccessMessage(true);
+        }
+    }
+
+    function showSuccessMessage(hasError = false) {
+        app.innerHTML = `
+            <div class="glass-card fade-in" style="text-align: center;">
+                <div class="progress-container">
+                    <div class="progress-bar" style="width: 100%"></div>
+                </div>
+                <h1 class="title">${hasError ? '傳送發生錯誤' : surveyConfig.successMessage}</h1>
+                <p class="description">
+                    ${hasError ? '無法連線至 Google 表單，請檢查開發者工具(Console)。<br>' : ''}
+                    感謝您的填寫！您的回饋已記錄下來。<br>
+                    <small style="opacity: 0.6; display: block; margin-top: 10px;">(開發人員可於瀏覽器 Console 查看記錄的資料)</small>
+                </p>
                 <button id="restart-btn" class="btn btn-secondary" style="width: auto; padding: 10px 24px; display: inline-block;">再填寫一次</button>
             </div>
         `;
